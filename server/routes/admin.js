@@ -557,45 +557,4 @@ router.post('/log-activity', async (req, res) => {
     }
 });
 
-// ─── GET /api/admin/make-admin (TEMPORARY — delete after use) ─────────────────
-// Visit: http://localhost:5001/api/admin/make-admin?secret=mindconnect-setup-2025
-router.get('/make-admin', async (req, res) => {
-    const { secret, email } = req.query;
-    if (secret !== 'mindconnect-setup-2025') {
-        return res.status(403).send('❌ Wrong secret. Add ?secret=mindconnect-setup-2025 to the URL.');
-    }
-    try {
-        const targetEmail = (email || 'admin@mindconnect.com').toLowerCase().trim();
-        const defaultPassword = 'Admin@1234';
-
-        let user = await User.findOne({ email: targetEmail });
-
-        if (!user) {
-            const hashedPassword = await bcrypt.hash(defaultPassword, 10);
-            user = await User.create({
-                name: 'Admin',
-                email: targetEmail,
-                password: hashedPassword,
-                role: 'admin',
-                isVerified: true,
-            });
-            return res.send(`
-                <h2>✅ Admin user CREATED!</h2>
-                <p><strong>Email:</strong> ${user.email}</p>
-                <p><strong>Password:</strong> ${defaultPassword}</p>
-                <p>Go to <a href="http://localhost:4028/admin">localhost:4028/admin</a> and log in.</p>
-            `);
-        }
-
-        // Promote existing user to admin
-        await User.findOneAndUpdate({ email: targetEmail }, { $set: { role: 'admin' } });
-        return res.send(`
-            <h2>✅ ${user.name} (${user.email}) is now an admin!</h2>
-            <p>Use your existing password to log in at <a href="http://localhost:4028/admin">localhost:4028/admin</a>.</p>
-        `);
-    } catch (err) {
-        res.status(500).send(`❌ Error: ${err.message}`);
-    }
-});
-
 module.exports = router;
